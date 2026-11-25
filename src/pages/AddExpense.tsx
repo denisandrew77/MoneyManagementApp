@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Check, Plane, WalletCards } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
-import { AppShell } from '../components/AppShell';
 import { useAppUpdates } from '../components/AppUpdates';
 import { useAuth } from '../components/AuthProvider';
 import { loadDashboard, type DashboardData } from '../lib/dashboard';
@@ -12,9 +11,9 @@ import { expenseFieldErrors, expensePreview, saveExpense, type ExpenseFieldError
 export function AddExpense() {
   const { session } = useAuth();
   const query = useQuery({ queryKey: ['dashboard', session?.user.id, currentMonth()], queryFn: loadDashboard });
-  return <AppShell><main className="dashboard expense-page"><h1 className="expense-title">Add expense</h1>
+  return <main className="dashboard expense-page"><h1 className="expense-title">Add expense</h1>
     {query.isPending ? <div className="empty-panel" role="status">Loading your budgets…</div> : query.isError && !query.data ? <div className="empty-panel"><p role="alert">{query.error.message}</p><button className="primary-button" onClick={() => query.refetch()}>Try again</button></div> : !query.data.hasSettings || !query.data.categories.length ? <div className="empty-panel"><h2>Give your salary a plan first.</h2><p>Set your salary and category budgets before recording an expense.</p><Link className="primary-button inline-button" to="/budget">Set up salary & budgets</Link></div> : <ExpenseForm data={query.data}/>}
-  </main></AppShell>;
+  </main>;
 }
 function ExpenseForm({ data }: { data: DashboardData }) {
   const queryClient = useQueryClient();

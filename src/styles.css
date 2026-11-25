@@ -42,9 +42,9 @@ html{overscroll-behavior-y:contain}.refresh-region{position:relative;min-height:
 :where(.sidebar-nav a,.mobile-nav a,.account-options label,.category-icon-picker>summary):active{transform:scale(.97)}
 .text-input,.input-suffix,.allocation-controls{transition:border-color var(--motion-quick) ease,background-color var(--motion-quick) ease,box-shadow var(--motion-quick) ease}
 .mobile-nav a{position:relative;isolation:isolate;border-radius:12px;padding:5px 3px}
-.mobile-nav a::before{content:"";position:absolute;top:0;width:36px;height:29px;border-radius:10px;background:#e7efdc;opacity:0;transform:scale(.8);transition:opacity var(--motion-panel) ease,transform var(--motion-panel) var(--motion-ease);z-index:-1}
-.mobile-nav a.active::before{opacity:1;transform:scale(1)}
-.mobile-nav a.active>svg{animation:tab-settle 240ms var(--motion-ease)}
+.mobile-nav a::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#163d32;opacity:0;transform:scale(.9);transition:opacity var(--motion-panel) ease,transform var(--motion-panel) var(--motion-ease);z-index:-1}
+.mobile-nav a.active,.mobile-nav a:active{color:#f6f7f2}.mobile-nav a.active::before,.mobile-nav a:active::before{opacity:1;transform:scale(1)}
+.mobile-nav a.active>svg{animation:none}
 .transaction-dialog[open]{animation:dialog-appear var(--motion-panel) var(--motion-ease)}
 .transaction-dialog[open]::backdrop{animation:backdrop-appear var(--motion-panel) ease-out}
 .category-icon-picker[open] .category-icon-menu{transform-origin:top left;animation:menu-appear 180ms var(--motion-ease)}
@@ -68,3 +68,14 @@ button,.primary-button,.secondary-button{transition:transform 120ms var(--motion
 button:disabled{filter:none}
 @media(prefers-reduced-motion:reduce){button,.primary-button,.secondary-button{transition:none}button:not(:disabled):active,.primary-button:not(:disabled):active,.secondary-button:not(:disabled):active,.account-options label:active,.category-icon-picker>summary:active{transform:none}}
 .field-error{color:#a24d37;font-size:11px;line-height:1.6;margin-top:6px}.text-input[aria-invalid=true],.input-suffix:has(input[aria-invalid=true]){border-color:#bd705b;background:#fff7f3}
+
+@media(max-width:700px){.mobile-nav{gap:4px;padding-left:8px;padding-right:8px;align-items:stretch}.mobile-nav a{justify-content:center;min-height:52px;padding:7px 3px}}
+
+/* Keep navigation stationary while only the routed screen changes. */
+.mobile-nav a{font-weight:600}
+.mobile-nav a:active{transform:none}
+.mobile-nav a span{line-height:1.35;min-height:2.7em;display:flex;align-items:center;justify-content:center}
+/* Category loan creation is available only when a budget is negative. */
+.take-loan-button{margin-top:15px;border:1px solid #d4ed9c66;border-radius:8px;padding:10px 15px;background:#ffffff12;color:#d4ed9c;font-size:12px;font-weight:600}.loan-preview{background:#f0f5e8;border-radius:10px;padding:17px;margin-top:20px}.loan-preview>div{display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:1.7}.loan-preview>div+div{margin-top:12px;padding-top:12px;border-top:1px solid #dbe5cc}.loan-preview strong{font-weight:600;white-space:nowrap}.loan-preview span{color:#7b8d67}.loan-repayment-preview{font-size:12px;line-height:1.9;color:#7e906b;margin-top:16px}.loan-repayment-preview strong{color:#4e6e35}.loan-schedule-preview{margin-top:15px}.loan-schedule-preview summary{font-size:12px;color:#55773b;cursor:pointer;padding:7px 0}.loan-schedule-preview ol,.loan-installments{list-style:none;margin:10px 0 0;padding:0}.loan-schedule-preview li,.loan-installments li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1e6;font-size:12px}.loan-schedule-preview strong,.loan-installments strong{font-weight:500;white-space:nowrap}.loan-installments small{display:block;color:#8b987d;font-size:10px;margin-top:5px}.loan-options{display:flex;justify-content:flex-end;gap:12px;margin-top:23px;flex-wrap:wrap}.loan-options .primary-button{margin:0}.loan-confirm-action{border:1px solid #e2dfc2;background:#faf8ed;border-radius:10px;padding:15px;margin-top:20px}.loan-confirm-action>p{font-size:12px;line-height:1.9;color:#7c7853}.loan-confirm-action .dialog-actions{flex-wrap:wrap}.voided-installment{color:#99a28e;text-decoration:line-through}@media(max-width:700px){.take-loan-button{font-size:11px}.loan-preview{padding:14px}.loan-preview>div{font-size:11px}.history-page .page-heading>.setup-link{margin-top:25px;white-space:nowrap;font-size:11px}}
+
+.category-loan-dialog .dialog-actions{flex-wrap:wrap}

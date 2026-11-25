@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plane, ArrowUpRight, Check, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
-import { AppShell } from '../components/AppShell';
 import { useAppUpdates } from '../components/AppUpdates';
 import { useAuth } from '../components/AuthProvider';
 import { currentMonth, money, todayInBucharest } from '../lib/format';
@@ -29,7 +29,7 @@ export function History() {
     void queryClient.invalidateQueries({queryKey:['history']});
     void queryClient.invalidateQueries({queryKey:['dashboard']});
   }
-  return <AppShell><main className="dashboard history-page"><div className="page-heading"><div><span className="eyebrow muted">YOUR RECORDS</span><h1>Transactions<span className="wave">.</span></h1></div></div>
+  return <main className="dashboard history-page"><div className="page-heading"><div><span className="eyebrow muted">YOUR RECORDS</span><h1>Transactions<span className="wave">.</span></h1></div><Link className="setup-link" to="/history/loans">Category loans →</Link></div>
     <section className="white-panel history-filters" aria-label="Filter transactions">
       <div><label htmlFor="history-month" className="field-label">Month</label><input id="history-month" className="text-input" type="month" value={filters.month} onChange={e=>filter({month:e.target.value})}/><button className="text-button" type="button" onClick={()=>filter({month:filters.month ? '' : currentMonth().slice(0,7)})}>{filters.month ? 'Show all months' : 'Show this month'}</button></div>
       <div><label htmlFor="history-kind" className="field-label">Type</label><select id="history-kind" className="text-input" value={filters.kind} onChange={e=>filter({kind:e.target.value})}><option value="">All transactions</option><option value="expense">Expenses</option><option value="top_up">Top-ups</option><option value="refund">Refunds</option></select></div>
@@ -54,7 +54,7 @@ export function History() {
       {history.data.count>HISTORY_PAGE_SIZE && <div className="history-pagination"><button type="button" disabled={page===0 || history.isFetching} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page+1} of {Math.ceil(history.data.count/HISTORY_PAGE_SIZE)}</span><button type="button" disabled={(page+1)*HISTORY_PAGE_SIZE>=history.data.count || history.isFetching} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </section>}
     {selected && <TransactionDialog key={`${selected.action}:${selected.row.id}`} {...selected} categories={categories.data ?? []} onClose={()=>setSelected(null)} onComplete={completed}/>}
-  </main></AppShell>;
+  </main>;
 }
 
 function TransactionDialog({row,action,categories,onClose,onComplete}:{row:Transaction;action:Action;categories:{id:string;name:string}[];onClose:()=>void;onComplete:(message:string)=>void}) {

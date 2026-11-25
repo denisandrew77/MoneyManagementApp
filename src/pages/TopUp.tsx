@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, Plane, WalletCards } from 'lucide-react';
-import { AppShell } from '../components/AppShell';
 import { useAppUpdates } from '../components/AppUpdates';
 import { useAuth } from '../components/AuthProvider';
 import { loadDashboard, type DashboardData } from '../lib/dashboard';
@@ -11,9 +10,9 @@ import { saveTopUp, topUpPreview } from '../lib/topUps';
 export function TopUp() {
   const { session } = useAuth();
   const query = useQuery({ queryKey: ['dashboard', session?.user.id, currentMonth()], queryFn: loadDashboard });
-  return <AppShell><main className="dashboard expense-page top-up-page"><h1 className="expense-title">Top up Flying Blue</h1>
+  return <main className="dashboard expense-page top-up-page"><h1 className="expense-title">Top up Flying Blue</h1>
     {query.isPending ? <div className="empty-panel" role="status">Loading your credit…</div> : query.isError && !query.data ? <div className="empty-panel"><p role="alert">{query.error.message}</p><button type="button" className="primary-button" onClick={() => query.refetch()}>Try again</button></div> : !query.data.hasSettings ? <div className="empty-panel"><h2>Set up your account first.</h2><p>Set your salary and any starting Flying Blue credit before adding transfers.</p><Link className="primary-button inline-button" to="/budget">Set up salary & budgets</Link></div> : <TopUpForm data={query.data}/>}
-  </main></AppShell>;
+  </main>;
 }
 function TopUpForm({ data }: { data: DashboardData }) {
   const queryClient = useQueryClient();

@@ -6,7 +6,7 @@ Mobile-first React + TypeScript + Vite PWA, Supabase Auth (Google), Postgres/RLS
 
 In **Supabase → SQL Editor → New query**, paste the complete contents of `supabase/migrations/001_initial_schema.sql` and click **Run**. Run it once on an empty project. It creates the tables, ownership policies, email allowlist, budget functions, and dashboard views in one transaction.
 
-Next run migrations `002_salary_setup.sql`, `003_expenses_and_budget_carryover.sql`, `004_flying_blue_top_ups.sql`, `005_transaction_history_and_refunds.sql`, `006_category_icons.sql`, and `007_positive_budget_carryover.sql` in order, each in the SQL Editor. Existing projects should run only migrations not yet applied. Migration 003 adds expense creation and replaces the budget summary view to carry negative category balances forward.
+Next run migrations `002_salary_setup.sql`, `003_expenses_and_budget_carryover.sql`, `004_flying_blue_top_ups.sql`, `005_transaction_history_and_refunds.sql`, `006_category_icons.sql`, `007_positive_budget_carryover.sql`, and `008_category_loans.sql` in order, each in the SQL Editor. Existing projects should run only migrations not yet applied. Migration 003 adds expense creation and replaces the budget summary view to carry negative category balances forward.
 
 Then run this query, replacing the example email with your actual Google account email:
 
@@ -182,3 +182,27 @@ Every category now carries its entire remaining balance forward. A positive 200 
 The rule applies from the earliest recorded category budget, so unused amounts from earlier months will be included in today's available balances after applying the migration. Monthly salary and allocation snapshots remain unchanged. The dashboard shows positive carry-ins as “carried forward” and deficits as “previous shortfall”; progress uses the allowance plus carry-in.
 
 Production build and 46 tests passed, including positive accumulation, negative carryover, omitted categories, historical corrections and unchanged allowances. Live hosted verification requires applying this migration in Supabase.
+
+
+## Category loans: spread a shortfall over future months
+
+Run `supabase/migrations/008_category_loans.sql` after migrations 001–007, then deploy the frontend. The migration preserves existing salary plans, expenses, refunds, and Flying Blue balances. It adds owner-restricted loan/schedule tables and RPCs, plus loan adjustments in the category budget summary. It is safe to re-run.
+
+A negative category in Overview offers **Take a loan**. The dialog covers its entire current shortfall, lets you choose 1–60 repayment months, and previews exact deductions starting next month. Each installment must be at least 0.01 lei. Cent remainders are distributed into the earliest installments so the sum exactly equals the shortfall.
+
+Creating the loan adds its principal to the category budget in the current month, restoring a negative budget to zero. Installments deduct the principal over the chosen future months. The original shortfall is therefore rescheduled rather than deducted twice. No income, bank transfer, expense, or Flying Blue top-up is created. Subsequent expenses/refunds and positive or negative carryover continue normally.
+
+```text
+Remaining = allowance + previous remaining + loan adjustments − expenses + refunds
+Loan adjustment = principal added in creation month − deductions scheduled in this month
+```
+
+Overview continues to show the adjusted category budget only; it does not show loan principal, outstanding amount, or repayment schedules. **History → Category loans** opens the separate management page. Schedules apply through the database calculation as calendar months advance, without a client timer or scheduled job. Removing a category from a future salary plan assigns zero new allowance but retains its carryover and repayments.
+
+- **Cancel loan:** available before the first installment month. It removes the principal adjustment and all planned deductions together, restoring the original shortfall (plus any subsequent activity). The cancelled record remains visible for reference.
+- **Repay remaining now:** deducts all future installments from the category budget in the current month and voids those future deductions. Already-applied months are preserved. Early repayment can make the budget negative; the dialog explicitly warns before confirming. Retrying does not deduct twice.
+- Refunds and transaction corrections recalculate available balances without changing an agreed loan's principal or schedule. A stale creation dialog is rejected if its category balance changed before saving. Repeated requests with the same loan ID are idempotent.
+
+Loan and schedule tables are readable only by their approved owner and cannot be written directly by the frontend. Mutations use authenticated RPCs with explicit ownership checks and the same per-user transaction lock as other budget operations. The overview applies all adjustments in Postgres, including unopened months.
+
+Verification covers deficit relief, unchanged salary/credit/expenses, exact cents and year rollover, idempotency, stale inputs, positive and negative carryover, future plan changes, refunds/corrections, cancellation, early repayment and RLS isolation. Production build and 66 tests pass. The migration has been exercised against embedded Postgres; hosted Supabase and installed-iPhone checks still require applying the migration and deploying the release.

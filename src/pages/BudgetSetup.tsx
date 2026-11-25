@@ -5,7 +5,6 @@ import { ArrowLeft, Check, Plus, Trash2, WalletCards } from 'lucide-react';
 import { useAppUpdates } from '../components/AppUpdates';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { CategoryIconPicker } from '../components/CategoryIconPicker';
-import { AppShell } from '../components/AppShell';
 import { useAuth } from '../components/AuthProvider';
 import { analyzePlan, decimalUnits, previewAllocation, type AllocationRow, type AllocationType } from '../lib/budget';
 import { loadBudgetSetup, saveBudgetSetup, type BudgetSetupData } from '../lib/budgetSetup';
@@ -13,9 +12,9 @@ import { money } from '../lib/format';
 export function BudgetSetup() {
   const { session } = useAuth();
   const query = useQuery({ queryKey: ['salary-setup', session?.user.id], queryFn: loadBudgetSetup });
-  return <AppShell><main className="dashboard budget-page"><Link to="/" className="back-link"><ArrowLeft size={16}/> Back to overview</Link><div className="page-heading"><div><span className="eyebrow muted">MAKE A PLAN</span><h1>Salary & budgets<span className="wave">.</span></h1><p>Give every leu a purpose.</p></div></div>
+  return <main className="dashboard budget-page"><Link to="/" className="back-link"><ArrowLeft size={16}/> Back to overview</Link><div className="page-heading"><div><span className="eyebrow muted">MAKE A PLAN</span><h1>Salary & budgets<span className="wave">.</span></h1><p>Give every leu a purpose.</p></div></div>
     {query.isPending ? <div className="empty-panel" role="status">Loading your plan…</div> : query.isError && !query.data ? <div className="empty-panel"><h2>We couldn’t load your plan.</h2><p role="alert">{query.error.message}</p><button className="primary-button" onClick={() => query.refetch()}>Try again</button></div> : <BudgetForm key={session!.user.id} initial={query.data}/>}
-  </main></AppShell>;
+  </main>;
 }
 function BudgetForm({ initial }: { initial: BudgetSetupData }) {
   const { session } = useAuth();
