@@ -6,7 +6,7 @@ Mobile-first React + TypeScript + Vite PWA, Supabase Auth (Google), Postgres/RLS
 
 In **Supabase → SQL Editor → New query**, paste the complete contents of `supabase/migrations/001_initial_schema.sql` and click **Run**. Run it once on an empty project. It creates the tables, ownership policies, email allowlist, budget functions, and dashboard views in one transaction.
 
-Next run migrations `002_salary_setup.sql`, `003_expenses_and_budget_carryover.sql`, `004_flying_blue_top_ups.sql`, `005_transaction_history_and_refunds.sql`, `006_category_icons.sql`, `007_positive_budget_carryover.sql`, and `008_category_loans.sql` in order, each in the SQL Editor. Existing projects should run only migrations not yet applied. Migration 003 adds expense creation and replaces the budget summary view to carry negative category balances forward.
+Next run migrations `002_salary_setup.sql`, `003_expenses_and_budget_carryover.sql`, `004_flying_blue_top_ups.sql`, `005_transaction_history_and_refunds.sql`, `006_category_icons.sql`, `007_positive_budget_carryover.sql`, `008_category_loans.sql`, and `009_category_targets.sql` in order, each in the SQL Editor. Existing projects should run only migrations not yet applied. Migration 003 adds expense creation and replaces the budget summary view to carry negative category balances forward.
 
 Then run this query, replacing the example email with your actual Google account email:
 
@@ -206,3 +206,18 @@ Overview continues to show the adjusted category budget only; it does not show l
 Loan and schedule tables are readable only by their approved owner and cannot be written directly by the frontend. Mutations use authenticated RPCs with explicit ownership checks and the same per-user transaction lock as other budget operations. The overview applies all adjustments in Postgres, including unopened months.
 
 Verification covers deficit relief, unchanged salary/credit/expenses, exact cents and year rollover, idempotency, stale inputs, positive and negative carryover, future plan changes, refunds/corrections, cancellation, early repayment and RLS isolation. Production build and 66 tests pass. The migration has been exercised against embedded Postgres; hosted Supabase and installed-iPhone checks still require applying the migration and deploying the release.
+
+
+## Optional contribution targets for any category
+
+Run `supabase/migrations/009_category_targets.sql` after migrations 001–008, then deploy the frontend. In **Salary & budgets**, each category now has its own **Treat as a contribution target** checkbox. It starts unchecked; the choice is independent of the category's name or icon. Check it for savings, giving, or any category where contributing above the allowance is a positive outcome, then save the salary plan.
+
+For checked categories, the allowance is a monthly contribution target. Net contributions below the target leave an unmet amount that increases next month's target. Contributions above the target are displayed as a positive **above target** amount; the excess is not carried into the next month. For example, with a 500 lei target, contributing 600 shows 100 above target and next month's target starts at 500. Contributing 400 leaves 100 to make up, so next month's target is 600.
+
+Unchecked categories retain standard spending-budget behavior, including positive and negative carryover. Flying Blue credit still reflects every actual expense/contribution and refund regardless of the category mode; this setting does not create money or perform a transfer.
+
+The mode is stored both as a category default and on the current month's budget snapshot. Saving updates the current month and future defaults while retaining earlier snapshots. Unopened months use the latest saved plan. A target category carries only a positive unmet amount; a negative above-target amount is dropped at the month boundary. Switching a current category into target mode also excludes a negative incoming balance from its new target. Switching out does not turn a previous target month's extra contribution into spending debt.
+
+Overview, category selectors, contribution previews and confirmations use target-specific labels. Above-target contributions are not shown as overspending and do not offer loans. Refunds reduce net contributions in their received month, potentially creating an unmet target. A category with loan adjustments due in the current or future months cannot switch to target mode until those loans are completed or cancelled. Prior financial records and saved allowances are not rewritten.
+
+Verification covers target excess reset, unmet-target carryover, refunds, independent normal-category behavior, per-category checkbox persistence, historical snapshots, new-month defaults, card credit, loan restrictions, invalid settings and owner isolation. Production build and 79 tests passed. Apply the migration and verify against your hosted Supabase project and installed iPhone app before relying on the deployed behavior.

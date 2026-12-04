@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plane, ArrowUpRight, Check, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
+import { Plane, Check, Pencil, RotateCcw, Trash2, X } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { useAppUpdates } from '../components/AppUpdates';
 import { useAuth } from '../components/AuthProvider';
@@ -10,12 +10,13 @@ import { decimalUnits } from '../lib/budget';
 import { accountLabel, createRefund, deleteTransaction, editTransaction, HISTORY_PAGE_SIZE, kindLabel, loadHistory, loadHistoryCategories, type HistoryFilters, type Transaction } from '../lib/history';
 
 type Action = 'edit' | 'delete' | 'refund';
+const entryTitle = (row: Transaction) => row.description?.trim() || (row.kind === 'top_up' ? 'Flying Blue top-up' : kindLabel(row.kind));
 export function History() {
   const { session } = useAuth();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<HistoryFilters>({month:currentMonth().slice(0,7),kind:'',account:'',category:''});
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<{ row:Transaction; action:Action } | null>(null);
+  const [selected, setSelected] = useState<{ row:Transaction; action:Action | 'details' } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const history = useQuery({queryKey:['history',session?.user.id,filters,page],queryFn:() => loadHistory(filters,page)});
   const categories = useQuery({queryKey:['history-categories',session?.user.id],queryFn:loadHistoryCategories});
@@ -23,13 +24,13 @@ export function History() {
     if (history.data && page > 0 && history.data.count <= page*HISTORY_PAGE_SIZE) setPage(Math.max(0,Math.ceil(history.data.count/HISTORY_PAGE_SIZE)-1));
   },[history.data,page]);
   function filter(patch:Partial<HistoryFilters>) { setPage(0); setFilters(current=>({...current,...patch})); }
-  function open(row:Transaction,action:Action) { setMessage(null); setSelected({row,action}); }
+  function open(row:Transaction,action:Action | 'details') { setMessage(null); setSelected({row,action}); }
   function completed(text:string) {
     setSelected(null); setMessage(text);
     void queryClient.invalidateQueries({queryKey:['history']});
     void queryClient.invalidateQueries({queryKey:['dashboard']});
   }
-  return <main className="dashboard history-page"><div className="page-heading"><div><span className="eyebrow muted">YOUR RECORDS</span><h1>Transactions<span className="wave">.</span></h1></div><Link className="setup-link" to="/history/loans">Category loans →</Link></div>
+  return <main className="dashboard history-page"><div className="page-heading"><div><h1>Transactions<span className="wave">.</span></h1></div><Link className="setup-link" to="/history/loans">Category loans →</Link></div>
     <section className="white-panel history-filters" aria-label="Filter transactions">
       <div><label htmlFor="history-month" className="field-label">Month</label><input id="history-month" className="text-input" type="month" value={filters.month} onChange={e=>filter({month:e.target.value})}/><button className="text-button" type="button" onClick={()=>filter({month:filters.month ? '' : currentMonth().slice(0,7)})}>{filters.month ? 'Show all months' : 'Show this month'}</button></div>
       <div><label htmlFor="history-kind" className="field-label">Type</label><select id="history-kind" className="text-input" value={filters.kind} onChange={e=>filter({kind:e.target.value})}><option value="">All transactions</option><option value="expense">Expenses</option><option value="top_up">Top-ups</option><option value="refund">Refunds</option></select></div>
@@ -41,20 +42,37 @@ export function History() {
     {history.isPending ? <div className="empty-panel history-results" role="status">Loading transactions…</div> : history.isError && !history.data ? <div className="empty-panel history-results"><p role="alert">{history.error.message}</p><button className="primary-button" type="button" onClick={()=>history.refetch()}>Try again</button></div> : <section className="white-panel history-results" aria-label="Transaction history">
       <div className="section-heading"><h2>{history.data.count} transaction{history.data.count===1?'':'s'}</h2><span>Newest first</span></div>
       {history.isError && <div className="notice error" role="alert">Could not refresh. Showing previously loaded records.</div>}
-      {!history.data.rows.length ? <div className="empty-state"><RotateCcw size={28}/><h3>No transactions here yet.</h3><p>Try another month or change the filters.</p></div> : <ul className="transaction-list">{history.data.rows.map(row=><li key={`${row.kind}:${row.id}`} className="transaction-item">
-        <div className={`transaction-icon ${row.kind}`}>{row.kind==='expense'?<CategoryIcon name={categories.data?.find(c=>c.id===row.category_id)?.icon} size={21}/>:row.kind==='refund'?<RotateCcw size={20}/>:<Plane size={21}/>}</div>
-        <div className="transaction-details"><div className="transaction-topline"><strong>{row.kind==='top_up'?'Flying Blue top-up':row.category_name || kindLabel(row.kind)}</strong><strong className={row.kind==='expense'?'':'positive-text'}>{row.kind==='expense'?'−':'+'}{money(row.amount)}</strong></div>
-          <p>{kindLabel(row.kind)} · {row.kind==='top_up'?'Personal → Flying Blue':accountLabel(row.account)} · {new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}).format(new Date(`${row.date}T12:00:00`))}</p>
-          {row.kind==='expense' && row.refund_count>0 && <span className="refund-badge">{row.remaining_refundable===0?'Fully refunded':`${money(row.refunded_amount)} refunded · ${money(row.remaining_refundable)} refundable`}</span>}
-          {row.kind==='refund' && <span className="refund-badge">For {money(row.expense_amount ?? 0)} purchase on {row.expense_date}</span>}
-          {row.description && <p>{row.description}</p>}
-          <div className="transaction-actions"><button type="button" onClick={()=>open(row,'edit')}><Pencil size={13}/>Edit</button>{row.kind==='expense' && row.remaining_refundable>0 && <button type="button" onClick={()=>open(row,'refund')}><RotateCcw size={13}/>Refund</button>}<button type="button" className="danger-text" onClick={()=>open(row,'delete')}><Trash2 size={13}/>Delete</button></div>
-        </div>
+      {!history.data.rows.length ? <div className="empty-state"><RotateCcw size={28}/><h3>No transactions here yet.</h3><p>Try another month or change the filters.</p></div> : <ul className="transaction-list compact-history">{history.data.rows.map(row=><li key={`${row.kind}:${row.id}`} className="history-entry">
+        <button type="button" className="history-entry-button" aria-haspopup="dialog" onClick={()=>open(row,'details')}>
+          <span className={`transaction-icon ${row.kind}`}>{row.kind==='expense'?<CategoryIcon name={categories.data?.find(c=>c.id===row.category_id)?.icon} size={21}/>:row.kind==='refund'?<RotateCcw size={20}/>:<Plane size={21}/>}</span>
+          <span className="history-entry-copy"><strong>{entryTitle(row)}</strong><span>{row.category_name || 'Transfer'}</span></span>
+          <strong className={`history-entry-amount${row.kind==='expense'?'':' positive-text'}`}>{row.kind==='expense'?'−':'+'}{money(row.amount)}</strong>
+        </button>
       </li>)}</ul>}
       {history.data.count>HISTORY_PAGE_SIZE && <div className="history-pagination"><button type="button" disabled={page===0 || history.isFetching} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page+1} of {Math.ceil(history.data.count/HISTORY_PAGE_SIZE)}</span><button type="button" disabled={(page+1)*HISTORY_PAGE_SIZE>=history.data.count || history.isFetching} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </section>}
-    {selected && <TransactionDialog key={`${selected.action}:${selected.row.id}`} {...selected} categories={categories.data ?? []} onClose={()=>setSelected(null)} onComplete={completed}/>}
+    {selected?.action === 'details' && <TransactionDetails row={selected.row} onClose={()=>setSelected(null)} onAction={action=>open(selected.row,action)}/>}
+    {selected && selected.action !== 'details' && <TransactionDialog key={`${selected.action}:${selected.row.id}`} row={selected.row} action={selected.action} categories={categories.data ?? []} onClose={()=>setSelected(null)} onComplete={completed}/>}
   </main>;
+}
+
+function TransactionDetails({row,onClose,onAction}:{row:Transaction;onClose:()=>void;onAction:(action:Action)=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const {setUpdateBlocked}=useAppUpdates();
+  useEffect(()=>{
+    const element=dialog.current;
+    element?.showModal();setUpdateBlocked(true);
+    return ()=>{element?.close();setUpdateBlocked(false);};
+  },[setUpdateBlocked]);
+  return <dialog data-no-pull-refresh className="transaction-dialog" ref={dialog} aria-labelledby="transaction-details-title" onCancel={event=>{event.preventDefault();onClose();}}>
+    <div className="dialog-heading"><h2 id="transaction-details-title">{entryTitle(row)}</h2><button type="button" aria-label="Close" onClick={onClose}><X size={20}/></button></div>
+    <p className="dialog-context">{kindLabel(row.kind)} · {row.category_name || 'Transfer'}</p>
+    <dl className="history-record-details"><div><dt>Amount</dt><dd>{row.kind==='expense'?'−':'+'}{money(row.amount)}</dd></div><div><dt>Date</dt><dd>{new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric'}).format(new Date(`${row.date}T12:00:00`))}</dd></div><div><dt>{row.kind==='refund'?'Received in':'Account'}</dt><dd>{row.kind==='top_up'?'Personal → Flying Blue':accountLabel(row.account)}</dd></div>
+      {row.kind==='expense' && row.refund_count>0 && <><div><dt>Refunded</dt><dd>{money(row.refunded_amount)}</dd></div><div><dt>Still refundable</dt><dd>{money(row.remaining_refundable)}</dd></div></>}
+      {row.kind==='refund' && <><div><dt>Original purchase</dt><dd>{money(row.expense_amount ?? 0)}</dd></div><div><dt>Purchase date</dt><dd>{row.expense_date}</dd></div></>}
+    </dl>
+    <div className="history-record-actions"><button type="button" className="secondary-button" onClick={()=>onAction('edit')}><Pencil size={15}/>Edit</button>{row.kind==='expense' && row.remaining_refundable>0 && <button type="button" className="secondary-button" onClick={()=>onAction('refund')}><RotateCcw size={15}/>Refund</button>}<button type="button" className="secondary-button danger-text" onClick={()=>onAction('delete')}><Trash2 size={15}/>Delete</button></div>
+  </dialog>;
 }
 
 function TransactionDialog({row,action,categories,onClose,onComplete}:{row:Transaction;action:Action;categories:{id:string;name:string}[];onClose:()=>void;onComplete:(message:string)=>void}) {
@@ -112,7 +130,7 @@ function TransactionDialog({row,action,categories,onClose,onComplete}:{row:Trans
         {action==='edit' && row.kind==='expense' && <><label className="field-label" htmlFor="transaction-category">Category</label><select id="transaction-category" className="text-input" value={category} required disabled={linked} onChange={e=>{changed();setCategory(e.target.value);}}>{!categories.some(c=>c.id===category) && <option value={category}>{row.category_name}</option>}{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></>}
         {linked && <p className="dialog-note">This expense has refunds. Remove its refunds before changing the account or category; the amount must cover existing refunds and the purchase date cannot be after them.</p>}
         {(action==='refund'||row.kind==='refund') && <p className="dialog-note">Refunds restore the original category’s budget in the month received. Only refunds received in Flying Blue increase its credit.</p>}
-        {action==='edit' && row.kind==='expense' && !linked && <p className="dialog-note">Overspending is allowed. Historical corrections also recalculate later carried shortfalls.</p>}
+        {action==='edit' && row.kind==='expense' && !linked && <p className="dialog-note">Changes recalculate this category’s balance and later months.</p>}
       </>}
       {error && <div role="alert" className="notice error">{error}</div>}
       <div className="dialog-actions"><button type="button" className="secondary-button" onClick={close}>Cancel</button><button className={action==='delete'?'danger-button':'primary-button'} type="submit" disabled={!valid || busy}>{busy?'Saving…':action==='delete'?'Delete permanently':action==='refund'?'Save refund':'Save changes'}</button></div>

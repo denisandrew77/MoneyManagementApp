@@ -7,6 +7,7 @@ import { useAppUpdates } from '../components/AppUpdates';
 import { useAuth } from '../components/AuthProvider';
 import { loadDashboard, type DashboardData } from '../lib/dashboard';
 import { currentMonth, money, todayInBucharest } from '../lib/format';
+import { categoryBalance } from '../lib/categoryBalances';
 import { expenseFieldErrors, expensePreview, saveExpense, type ExpenseFieldErrors, type PaymentSource } from '../lib/expenses';
 export function AddExpense() {
   const { session } = useAuth();
@@ -27,11 +28,13 @@ function ExpenseForm({ data }: { data: DashboardData }) {
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const requestId = useRef<string | null>(null);
-  const [result, setResult] = useState<{ remaining: number; category: string } | null>(null);
+  const [result, setResult] = useState<{ remaining: number; category: string; isTarget: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ExpenseFieldErrors>({});
   const category = data.categories.find(c => c.id === categoryId);
   const preview = expensePreview(amount, category?.remaining ?? 0);
+  const previewBalance = categoryBalance(preview.after,category?.isTarget ?? false);
+  const spendingWarning = !!category && !category.isTarget && preview.overBudget;
   useEffect(() => { setUpdateBlocked(dirty || busy); return () => setUpdateBlocked(false); }, [dirty, busy, setUpdateBlocked]);
   function changed() { setDirty(true); setError(null); setFieldErrors({}); }
   function newExpense() {
@@ -51,13 +54,16 @@ function ExpenseForm({ data }: { data: DashboardData }) {
       if (!globalThis.crypto?.randomUUID) throw new Error('Open the app over HTTPS or localhost to save securely.');
       requestId.current ??= crypto.randomUUID();
       const saved = await saveExpense({ id: requestId.current, amount, categoryId, paymentSource, date, description });
-      setResult({ remaining: saved.remaining, category: category!.name }); setDirty(false);
+      setResult({ remaining: saved.remaining, category: category!.name, isTarget: saved.isTarget }); setDirty(false);
       // Show confirmed success before fetching fresh totals; a refresh failure is not a failed save.
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['dashboard'] }), queryClient.invalidateQueries({ queryKey: ['history'] })]);
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save this expense. Please try again.'); }
     finally { saving.current = false; setBusy(false); }
   }
-  if (result) return <section className="white-panel expense-confirmation"><span className="confirmation-icon"><Check size={30}/></span><h2>Expense saved.</h2><p>{money(preview.amount)} paid from {paymentSource === 'personal' ? 'Personal' : 'Flying Blue'}, assigned to {result.category}.</p><div className={result.remaining < 0 ? 'expense-warning' : 'save-success'}><strong>{money(result.remaining)} remaining in {result.category}.</strong>{result.remaining < 0 && <p>This shortfall will reduce next month’s allowance for this category.</p>}</div><div className="expense-actions"><button type="button" className="primary-button" onClick={newExpense}>Add another expense</button><Link to="/" className="setup-link">View overview →</Link></div></section>;
+  if (result) {
+    const savedBalance = categoryBalance(result.remaining,result.isTarget);
+    return <section className="white-panel expense-confirmation"><span className="confirmation-icon"><Check size={30}/></span><h2>{result.isTarget ? 'Contribution saved.' : 'Expense saved.'}</h2><p>{money(preview.amount)} paid from {paymentSource === 'personal' ? 'Personal' : 'Flying Blue'}, assigned to {result.category}.</p><div className={!result.isTarget && result.remaining < 0 ? 'expense-warning' : 'save-success'}><strong>{result.isTarget ? `${savedBalance.shortLabel} in ${result.category}.` : `${money(result.remaining)} remaining in ${result.category}.`}</strong>{!result.isTarget && result.remaining < 0 && <p>This shortfall will reduce next month’s allowance for this category.</p>}</div><div className="expense-actions"><button type="button" className="primary-button" onClick={newExpense}>Add another expense</button><Link to="/" className="setup-link">View overview →</Link></div></section>;
+  }
   return <form onSubmit={submit} aria-busy={busy} className="expense-form" noValidate>
     <fieldset className="budget-fieldset" disabled={busy}>
       <div className="budget-editor">
@@ -74,7 +80,7 @@ function ExpenseForm({ data }: { data: DashboardData }) {
           </div>
           <div className="expense-field">
             <label className="field-label" htmlFor="expense-category">Category</label>
-            <select className="text-input" id="expense-category" aria-invalid={!!fieldErrors.categoryId} aria-describedby={fieldErrors.categoryId ? 'expense-category-error' : undefined} value={categoryId} onChange={e => { changed(); setCategoryId(e.target.value); }} required><option value="" disabled>Choose a category</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name} · {money(c.remaining)} left</option>)}</select>{fieldErrors.categoryId && <p className="field-error" id="expense-category-error" role="alert">{fieldErrors.categoryId}</p>}
+            <select className="text-input" id="expense-category" aria-invalid={!!fieldErrors.categoryId} aria-describedby={fieldErrors.categoryId ? 'expense-category-error' : undefined} value={categoryId} onChange={e => { changed(); setCategoryId(e.target.value); }} required><option value="" disabled>Choose a category</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name} · {categoryBalance(c.remaining,c.isTarget).shortLabel}</option>)}</select>{fieldErrors.categoryId && <p className="field-error" id="expense-category-error" role="alert">{fieldErrors.categoryId}</p>}
           </div>
           <div className="expense-field">
             <span className="field-label" id="payment-label">Paid from</span>
@@ -90,15 +96,16 @@ function ExpenseForm({ data }: { data: DashboardData }) {
         </section>
         <aside className="plan-summary expense-summary" aria-live="polite">
           <div className="expense-balance-preview">
-            <div><span className="eyebrow category-caption">{category && <CategoryIcon name={category.icon} size={16}/>}AFTER THIS PURCHASE</span><p>{category ? `${category.name} remaining` : 'Choose a category'}</p></div>
-            <strong className={category && preview.after < 0 ? 'negative-text' : ''}>{category ? money(preview.after) : '—'}</strong>
+            <div><span className="eyebrow category-caption">{category && <CategoryIcon name={category.icon} size={16}/>}{category?.isTarget ? 'AFTER THIS CONTRIBUTION' : 'AFTER THIS PURCHASE'}</span><p>{category ? category.isTarget ? `${category.name} · ${previewBalance.caption}` : `${category.name} remaining` : 'Choose a category'}</p></div>
+            <strong className={category && !category.isTarget && preview.after < 0 ? 'negative-text' : previewBalance.aboveTarget ? 'positive-text' : ''}>{category ? money(previewBalance.amount) : '—'}</strong>
           </div>
           {paymentSource === 'flying_blue' && <div className="expense-credit-preview"><span>Flying Blue remaining</span><strong className={data.credit - preview.amount < 0 ? 'negative-text' : ''}>{money(data.credit - preview.amount)}</strong></div>}
-          {category && preview.overBudget && <div className="expense-warning" role="status"><AlertTriangle size={18}/><p>Over budget by {money(Math.abs(preview.after))}. You can still save; this shortfall reduces next month’s allowance.</p></div>}
+          {spendingWarning && <div className="expense-warning" role="status"><AlertTriangle size={18}/><p>Over budget by {money(Math.abs(preview.after))}. You can still save; this shortfall reduces next month’s allowance.</p></div>}
+          {category?.isTarget && preview.valid && preview.after < 0 && <p className="target-achieved">{money(Math.abs(preview.after))} above target. This extra won’t reduce next month’s target.</p>}
         </aside>
       </div>
       {error && <div role="alert" className="notice error">{error}</div>}
-      <div className="budget-save-bar"><button className="primary-button" disabled={busy} type="submit">{busy ? 'Saving expense…' : preview.overBudget ? 'Save expense anyway' : 'Save expense'}</button></div>
+      <div className="budget-save-bar"><button className="primary-button" disabled={busy} type="submit">{busy ? 'Saving expense…' : category?.isTarget ? 'Save contribution' : spendingWarning ? 'Save expense anyway' : 'Save expense'}</button></div>
     </fieldset>
   </form>;
 }
