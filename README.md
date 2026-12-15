@@ -72,7 +72,7 @@ On iPhone, open the HTTPS URL in Safari → Share → Add to Home Screen → Ope
 
 ## Salary & budgets screen
 
-Open **Salary & budgets** in the sidebar or bottom navigation, or visit `/budget`. Enter a positive monthly salary, add/name categories, choose `%` or `lei` for each allocation, and allocate the full salary. The summary updates live; saving updates the current month and future defaults. Previous months retain their salary and allowances. On first setup, optional starting Flying Blue credit is available under the salary field.
+Open **Settings → Salary & budgets** from the sidebar or bottom navigation, or visit `/settings/budget` (`/budget` redirects there). Enter a positive monthly salary, add/name categories, choose `%` or `lei` for each allocation, and allocate the full salary. The summary updates live; saving updates the current month and future defaults. Previous months retain their salary and allowances. On first setup, optional starting Flying Blue credit is available under the salary field.
 
 New categories and the plan are saved atomically through `save_salary_setup`. The UI supports decimal dots or commas. Removing a category from the plan preserves its historical records; the database prevents removing categories with current-month expenses or refunds.
 

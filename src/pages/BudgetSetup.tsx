@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Plus, Trash2, WalletCards } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Trash2, WalletCards } from 'lucide-react';
 import { useAppUpdates } from '../components/AppUpdates';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { CategoryIconPicker } from '../components/CategoryIconPicker';
@@ -12,7 +12,7 @@ import { money } from '../lib/format';
 export function BudgetSetup() {
   const { session } = useAuth();
   const query = useQuery({ queryKey: ['salary-setup', session?.user.id], queryFn: loadBudgetSetup });
-  return <main className="dashboard budget-page"><div className="page-heading"><div><h1>Salary & budgets<span className="wave">.</span></h1></div></div>
+  return <main className="dashboard budget-page"><Link className="settings-back-link" to="/settings"><ArrowLeft size={16}/>Settings</Link><div className="page-heading"><div><h1>Salary & budgets<span className="wave">.</span></h1></div></div>
     {query.isPending ? <div className="empty-panel" role="status">Loading your plan…</div> : query.isError && !query.data ? <div className="empty-panel"><h2>We couldn’t load your plan.</h2><p role="alert">{query.error.message}</p><button className="primary-button" onClick={() => query.refetch()}>Try again</button></div> : <BudgetForm key={session!.user.id} initial={query.data}/>}
   </main>;
 }

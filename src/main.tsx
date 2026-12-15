@@ -6,6 +6,7 @@ import { AppShell } from './components/AppShell';
 import { AuthProvider, useAuth } from './components/AuthProvider';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
+import { Settings } from './pages/Settings';
 import { BudgetSetup } from './pages/BudgetSetup';
 import { AddExpense } from './pages/AddExpense';
 import { TopUp } from './pages/TopUp';
@@ -24,7 +25,9 @@ function App() {
     <Route path="/auth/callback" element={session ? <Navigate to="/" replace/> : <Login/>}/>
     <Route element={session ? <AppShell><Outlet/></AppShell> : <Navigate to="/login" replace/>}>
       <Route index element={<Dashboard/>}/>
-      <Route path="/budget" element={<BudgetSetup/>}/>
+      <Route path="/settings" element={<Settings/>}/>
+      <Route path="/settings/budget" element={<BudgetSetup/>}/>
+      <Route path="/budget" element={<Navigate to="/settings/budget" replace/>}/>
       <Route path="/expenses/new" element={<AddExpense/>}/>
       <Route path="/top-ups/new" element={<TopUp/>}/>
       <Route path="/history" element={<History/>}/>

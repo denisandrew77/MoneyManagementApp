@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
-const screens = ['/', '/expenses/new', '/top-ups/new', '/history', '/budget'];
+const screens = ['/', '/expenses/new', '/top-ups/new', '/history', '/settings'];
 
 export function useScreenTransitions(ready: boolean) {
   const { pathname } = useLocation();
