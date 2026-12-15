@@ -221,3 +221,8 @@ The mode is stored both as a category default and on the current month's budget 
 Overview, category selectors, contribution previews and confirmations use target-specific labels. Above-target contributions are not shown as overspending and do not offer loans. Refunds reduce net contributions in their received month, potentially creating an unmet target. A category with loan adjustments due in the current or future months cannot switch to target mode until those loans are completed or cancelled. Prior financial records and saved allowances are not rewritten.
 
 Verification covers target excess reset, unmet-target carryover, refunds, independent normal-category behavior, per-category checkbox persistence, historical snapshots, new-month defaults, card credit, loan restrictions, invalid settings and owner isolation. Production build and 79 tests passed. Apply the migration and verify against your hosted Supabase project and installed iPhone app before relying on the deployed behavior.
+
+
+## Flying Blue credit deductions
+
+Run `supabase/migrations/010_flying_blue_credit_deductions.sql` after migrations 001–009. On Top up, the rounded square minus button beside the title opens a deduction dialog with amount, date, and a remaining-credit preview. Saving reduces only Flying Blue credit, can leave it negative, and creates a read-only credit deduction in History. Salary, category budgets, and top-up totals stay unchanged. Retrying the same request cannot deduct twice.

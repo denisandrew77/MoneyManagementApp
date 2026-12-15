@@ -14,3 +14,16 @@ export async function saveTopUp(id: string, amount: string, date: string) {
   }
   return Number(data.available_credit);
 }
+
+export function creditDeductionPreview(raw: string, credit: number) {
+  const preview = topUpPreview(raw, credit);
+  return { ...preview, after: (Math.round(credit * 100) - Math.round(preview.amount * 100)) / 100 };
+}
+export async function saveCreditDeduction(id: string, amount: string, date: string) {
+  const { data, error } = await supabase!.rpc('save_credit_deduction', { p_deduction_id: id, p_amount: decimalNumber(amount), p_date: date });
+  if (error) {
+    if (error.code === 'PGRST202') throw new Error('Credit deduction setup is missing. Run supabase/migrations/010_flying_blue_credit_deductions.sql in Supabase SQL Editor, then try again.');
+    throw new Error(error.message);
+  }
+  return Number(data.available_credit);
+}

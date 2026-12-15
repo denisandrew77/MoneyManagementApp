@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { decimalNumber } from './budget';
-export type TransactionKind = 'expense' | 'top_up' | 'refund';
+export type TransactionKind = 'expense' | 'top_up' | 'refund' | 'credit_deduction';
 export interface Transaction {
   kind: TransactionKind; id: string; date: string; amount: number; account: 'personal' | 'flying_blue';
   category_id: string | null; category_name: string | null; description: string | null; created_at: string; updated_at: string;
@@ -46,5 +46,5 @@ export async function createRefund(id: string, row: Transaction, amount: string,
   if (error) fail(error);
   return Number(data.amount);
 }
-export const kindLabel = (kind: TransactionKind) => kind === 'expense' ? 'Expense' : kind === 'top_up' ? 'Top-up' : 'Refund';
+export const kindLabel = (kind: TransactionKind) => kind === 'credit_deduction' ? 'Credit deduction' : kind === 'expense' ? 'Expense' : kind === 'top_up' ? 'Top-up' : 'Refund';
 export const accountLabel = (account: string) => account === 'flying_blue' ? 'Flying Blue' : 'Personal';
