@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, Users } from 'lucide-react';
 
 export function Settings() {
   return <main className="dashboard settings-page">
@@ -8,6 +8,11 @@ export function Settings() {
       <Link to="/settings/budget" className="settings-entry">
         <span className="settings-entry-icon"><SlidersHorizontal size={22}/></span>
         <span className="settings-entry-copy"><strong>Salary & budgets</strong><span>Manage your salary, categories and allocations</span></span>
+        <ChevronRight className="settings-entry-chevron" size={20} aria-hidden="true"/>
+      </Link>
+      <Link to="/settings/debts" className="settings-entry">
+        <span className="settings-entry-icon"><Users size={22}/></span>
+        <span className="settings-entry-copy"><strong>Add debt</strong><span>Track people who owe you and manage their debts</span></span>
         <ChevronRight className="settings-entry-chevron" size={20} aria-hidden="true"/>
       </Link>
     </nav>

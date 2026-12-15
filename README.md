@@ -231,3 +231,10 @@ Run `supabase/migrations/010_flying_blue_credit_deductions.sql` after migrations
 ## Yearly category stats
 
 On Overview, the chart button in the upper-right of the green card’s Category Budget section opens yearly stats. The dialog starts with the featured category and lets you choose another without changing the overview selection. Available is the sum of that category’s monthly budget allocations from January through the current Bucharest month, including calculated unopened months. It excludes spending, carryover and loan adjustments. Loaned is principal borrowed for the selected category in the current calendar year, including repaid loans and excluding cancelled loans. The available-budget box also shows spending net of refunds received this year and a circular indicator for spending divided by allocated budget. Percentages can exceed 100% for overspending; no percentage is shown when the allocated budget is zero. These totals use existing owner-restricted data; no additional migration is needed.
+
+
+## People & debts
+
+Run `supabase/migrations/011_people_and_debts.sql` after migrations 001–010, then open **Settings → Add debt**. Add a person by name, then record one or more debts with an amount in lei, date, and optional note. The page shows outstanding totals for every person and all people combined. Select a person card or filter the list by person, open/closed status, and name or note search. The list includes both open and closed debts by default. Totals always reflect all open debts, independent of list filters.
+
+**Close debt** marks a debt fully settled after confirmation, removes it from outstanding totals, and retains the original amount, date, note and closure time in the list. This first version treats each debt as fully open or fully closed; partial repayments and editing are not included. Adding and closing debts does not affect salary, category budgets, transaction history, or Flying Blue credit. Records are owner-restricted, mutations use authenticated RPCs, and repeated save/close requests do not create duplicate debts or reopen settled records.
