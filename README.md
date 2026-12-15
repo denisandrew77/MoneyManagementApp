@@ -226,3 +226,8 @@ Verification covers target excess reset, unmet-target carryover, refunds, indepe
 ## Flying Blue credit deductions
 
 Run `supabase/migrations/010_flying_blue_credit_deductions.sql` after migrations 001–009. On Top up, the rounded square minus button beside the title opens a deduction dialog with amount, date, and a remaining-credit preview. Saving reduces only Flying Blue credit, can leave it negative, and creates a read-only credit deduction in History. Salary, category budgets, and top-up totals stay unchanged. Retrying the same request cannot deduct twice.
+
+
+## Yearly category stats
+
+On Overview, the chart button in the upper-right of the green card’s Category Budget section opens yearly stats. The dialog starts with the featured category and lets you choose another without changing the overview selection. Available is the sum of that category’s monthly budget allocations from January through the current Bucharest month, including calculated unopened months. It excludes spending, carryover and loan adjustments. Loaned is principal borrowed for the selected category in the current calendar year, including repaid loans and excluding cancelled loans. The available-budget box also shows spending net of refunds received this year and a circular indicator for spending divided by allocated budget. Percentages can exceed 100% for overspending; no percentage is shown when the allocated budget is zero. These totals use existing owner-restricted data; no additional migration is needed.
