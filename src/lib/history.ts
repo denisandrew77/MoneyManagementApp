@@ -1,8 +1,8 @@
 import { supabase } from './supabase';
 import { decimalNumber } from './budget';
-export type TransactionKind = 'expense' | 'top_up' | 'refund' | 'credit_deduction';
+export type TransactionKind = 'expense' | 'top_up' | 'refund' | 'credit_deduction' | 'category_credit';
 export interface Transaction {
-  kind: TransactionKind; id: string; date: string; amount: number; account: 'personal' | 'flying_blue';
+  kind: TransactionKind; id: string; date: string; amount: number; account: 'personal' | 'flying_blue' | 'category_budget';
   category_id: string | null; category_name: string | null; description: string | null; created_at: string; updated_at: string;
   expense_id: string | null; expense_date: string | null; expense_amount: number | null; expense_account: string | null;
   refunded_amount: number; remaining_refundable: number; refund_count: number; first_refund_date: string | null;
@@ -22,7 +22,8 @@ export async function loadHistory(filters: HistoryFilters, page: number) {
     query = query.gte('date', start).lt('date', end);
   }
   if (filters.kind) query = query.eq('kind',filters.kind);
-  if (filters.account) query = query.or(`account.eq.${filters.account},kind.eq.top_up`);
+  if (filters.account === 'category_budget') query = query.eq('account', 'category_budget');
+  else if (filters.account) query = query.or(`account.eq.${filters.account},kind.eq.top_up`);
   if (filters.category) query = query.eq('category_id',filters.category);
   const { data, count, error } = await query.order('date',{ascending:false}).order('created_at',{ascending:false}).order('id',{ascending:false}).order('kind').range(page*HISTORY_PAGE_SIZE,(page+1)*HISTORY_PAGE_SIZE-1);
   if (error) fail(error);
@@ -46,5 +47,5 @@ export async function createRefund(id: string, row: Transaction, amount: string,
   if (error) fail(error);
   return Number(data.amount);
 }
-export const kindLabel = (kind: TransactionKind) => kind === 'credit_deduction' ? 'Credit deduction' : kind === 'expense' ? 'Expense' : kind === 'top_up' ? 'Top-up' : 'Refund';
-export const accountLabel = (account: string) => account === 'flying_blue' ? 'Flying Blue' : 'Personal';
+export const kindLabel = (kind: TransactionKind) => kind === 'category_credit' ? 'Money added to category' : kind === 'credit_deduction' ? 'Credit deduction' : kind === 'expense' ? 'Expense' : kind === 'top_up' ? 'Top-up' : 'Refund';
+export const accountLabel = (account: string) => account === 'category_budget' ? 'Category budget' : account === 'flying_blue' ? 'Flying Blue' : 'Personal';

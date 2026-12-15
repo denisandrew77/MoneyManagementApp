@@ -9,6 +9,7 @@ import { Login } from './pages/Login';
 import { Debts } from './pages/Debts';
 import { Settings } from './pages/Settings';
 import { BudgetSetup } from './pages/BudgetSetup';
+import { AddMoney } from './pages/AddMoney';
 import { AddExpense } from './pages/AddExpense';
 import { TopUp } from './pages/TopUp';
 import { Loans } from './pages/Loans';
@@ -27,6 +28,7 @@ function App() {
     <Route element={session ? <AppShell><Outlet/></AppShell> : <Navigate to="/login" replace/>}>
       <Route index element={<Dashboard/>}/>
       <Route path="/settings" element={<Settings/>}/>
+      <Route path="/settings/add-money" element={<AddMoney/>}/>
       <Route path="/settings/debts" element={<Debts/>}/>
       <Route path="/settings/budget" element={<BudgetSetup/>}/>
       <Route path="/budget" element={<Navigate to="/settings/budget" replace/>}/>
