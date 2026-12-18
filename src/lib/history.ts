@@ -34,11 +34,25 @@ export async function loadHistoryCategories() {
   if (error) fail(error);
   return data ?? [];
 }
+function failCategoryCredit(error: { code?: string; message: string }): never {
+  if (error.code === 'PGRST202') throw new Error('Editing category money is not set up yet. Run supabase/migrations/013_edit_delete_category_credits.sql in Supabase SQL Editor, then try again.');
+  throw new Error(error.message);
+}
 export async function editTransaction(row: Transaction, amount: string, date: string, account: string, category: string) {
+  if (row.kind === 'category_credit') {
+    const { error } = await supabase!.rpc('edit_category_credit', { p_id: row.id, p_expected_updated_at: row.updated_at, p_category_id: category || null, p_amount: decimalNumber(amount), p_date: date });
+    if (error) failCategoryCredit(error);
+    return;
+  }
   const { error } = await supabase!.rpc('edit_transaction', { p_kind:row.kind,p_id:row.id,p_expected_updated_at:row.updated_at,p_amount:decimalNumber(amount),p_date:date,p_account:account,p_category_id:category || null,p_description:row.description });
   if (error) fail(error);
 }
 export async function deleteTransaction(row: Transaction, deleteRefunds: boolean) {
+  if (row.kind === 'category_credit') {
+    const { error } = await supabase!.rpc('delete_category_credit', { p_id: row.id, p_expected_updated_at: row.updated_at });
+    if (error) failCategoryCredit(error);
+    return;
+  }
   const { error } = await supabase!.rpc('delete_transaction', {p_kind:row.kind,p_id:row.id,p_expected_updated_at:row.updated_at,p_delete_refunds:deleteRefunds});
   if (error) fail(error);
 }

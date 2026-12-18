@@ -28,6 +28,8 @@ beforeAll(async () => {
     insert into auth.users values('${user}'),('${other}');`);
   for (const file of readdirSync('supabase/migrations').filter(file => file.endsWith('.sql')).sort()) await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'));
   await db.exec(readFileSync('supabase/migrations/012_category_credits.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/013_edit_delete_category_credits.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/013_edit_delete_category_credits.sql', 'utf8'));
   await db.exec(`insert into private.allowed_emails values('owner@example.com'),('other@example.com');insert into public.categories(id,user_id,name) values('${category}','${user}','Expenses');`);
   await signIn();
   await db.query('select public.save_budget_plan($1,$2::jsonb,$3)', [1000, JSON.stringify([{ category_id: category, allocation_type: 'fixed', allocation_value: 1000 }]), 500]);
@@ -88,5 +90,85 @@ describe('Category money additions', () => {
     await expect(guard(() => save())).rejects.toThrow(/Access denied/);
     await db.exec('reset role;set role anon');
     await expect(guard(() => save())).rejects.toThrow(/permission/);
+  });
+});
+
+async function creditVersion() {
+  return (await db.query<{ version: string }>(`select updated_at::text as version from public.transaction_history where kind='category_credit' and id='${debt}'`)).rows[0].version;
+}
+async function editCredit(amount: string | null, selectedCategory = category, date = today, version?: string) {
+  return db.query(`select public.edit_category_credit($1,$2,$3,$4,${date})`, [debt, version ?? await creditVersion(), selectedCategory, amount]);
+}
+async function removeCredit(version?: string) {
+  return db.query('select public.delete_category_credit($1,$2)', [debt, version ?? await creditVersion()]);
+}
+describe('Editing and deleting category money', () => {
+  it('updates the amount and history version without changing salary, spending or card credit', async () => {
+    await save();
+    const oldVersion = await creditVersion();
+    await editCredit('40.10');
+    expect(await scalar('select remaining as value from public.category_budget_summary')).toBe(1040.1);
+    expect(await scalar("select amount as value from public.transaction_history where kind='category_credit'")).toBe(40.1);
+    expect(await creditVersion()).not.toBe(oldVersion);
+    expect(await scalar('select salary as value from public.user_settings')).toBe(1000);
+    expect(await scalar('select net_spent as value from public.category_budget_summary')).toBe(0);
+    expect(await scalar('select available_credit as value from public.flying_blue_summary')).toBe(500);
+  });
+  it('moves an addition to another category and month and recalculates both carryovers', async () => {
+    const month = "date_trunc('month',now() at time zone 'Europe/Bucharest')::date";
+    const previous = `(${month}-interval '1 month')::date`;
+    await db.exec(`insert into public.categories(id,name) values('${person}','Other')`);
+    await db.query('select public.save_budget_plan($1,$2::jsonb)', [1000, JSON.stringify([{ category_id: category, allocation_type: 'fixed', allocation_value: 500 }, { category_id: person, allocation_type: 'fixed', allocation_value: 500 }])]);
+    await db.exec(`reset role;
+      insert into public.budget_months(user_id,month,salary_snapshot) values('${user}',${previous},1000);
+      insert into public.monthly_category_budgets(user_id,budget_month_id,category_id,allocation_type,allocation_value,budget_amount)
+        select '${user}',m.id,c.id,'fixed',500,500 from public.budget_months m cross join public.categories c where m.user_id='${user}' and m.month=${previous} and c.user_id='${user}';`);
+    await signIn();
+    await save('100');
+    await editCredit('40', person, previous);
+    expect(await scalar(`select remaining as value from public.category_budget_summary where category_id='${category}' and month=${month}`)).toBe(1000);
+    expect(await scalar(`select remaining as value from public.category_budget_summary where category_id='${person}' and month=${previous}`)).toBe(540);
+    expect(await scalar(`select remaining as value from public.category_budget_summary where category_id='${person}' and month=${month}`)).toBe(1040);
+    await removeCredit();
+    expect(await scalar(`select remaining as value from public.category_budget_summary where category_id='${person}' and month=${month}`)).toBe(1000);
+    expect(await scalar("select count(*) as value from public.transaction_history where kind='category_credit'")).toBe(0);
+  });
+  it('removes credit already spent, allows a negative balance and preserves loans', async () => {
+    const month = "date_trunc('month',now() at time zone 'Europe/Bucharest')::date";
+    await db.exec(`insert into public.expenses(category_id,amount,payment_source) values('${category}',1500,'personal');select public.create_category_loan('${person}','${category}',2,-500)`);
+    await save('125');
+    await db.exec(`insert into public.expenses(category_id,amount,payment_source) values('${category}',100,'personal')`);
+    await removeCredit();
+    expect(await scalar(`select remaining as value from public.category_budget_summary where month=${month}`)).toBe(-100);
+    expect(await scalar(`select remaining as value from public.category_budget_summary where month=(${month}+interval '1 month')::date`)).toBe(650);
+    expect(await scalar('select principal as value from public.category_loans')).toBe(500);
+    expect(await scalar('select count(*) as value from public.category_loan_installments')).toBe(2);
+    expect(await scalar('select available_credit as value from public.flying_blue_summary')).toBe(500);
+  });
+  it('rejects stale edits and deletes and invalid corrections', async () => {
+    await save();
+    const stale = await creditVersion();
+    await editCredit('50');
+    await expect(guard(() => editCredit('60', category, today, stale))).rejects.toThrow(/record changed/);
+    await expect(guard(() => removeCredit(stale))).rejects.toThrow(/record changed/);
+    await expect(guard(() => db.query('select public.delete_category_credit($1,$2)', [debt, null]))).rejects.toThrow(/record changed/);
+    for (const amount of ['0', '-1', '1.001', '1000000000000', 'NaN', null]) await expect(guard(() => editCredit(amount))).rejects.toThrow(/positive amount/);
+    await expect(guard(() => editCredit('10', category, `${today}+1`))).rejects.toThrow(/earlier date/);
+    await expect(guard(() => editCredit('10', category, `date_trunc('month',${today})::date-1`))).rejects.toThrow(/no budget/);
+    await expect(guard(() => editCredit('10', person))).rejects.toThrow(/active categories/);
+    expect(await scalar('select amount as value from public.category_credits')).toBe(50);
+  });
+  it('blocks changes by other owners, unapproved users and anonymous callers', async () => {
+    await save();
+    const version = await creditVersion();
+    await signIn(other, 'other@example.com');
+    await expect(guard(() => editCredit('10', category, today, version))).rejects.toThrow(/not found/);
+    await expect(guard(() => removeCredit(version))).rejects.toThrow(/not found/);
+    await signIn(user, 'unapproved@example.com');
+    await expect(guard(() => editCredit('10', category, today, version))).rejects.toThrow(/Access denied/);
+    await expect(guard(() => removeCredit(version))).rejects.toThrow(/Access denied/);
+    await db.exec('reset role;set role anon');
+    await expect(guard(() => editCredit('10', category, today, version))).rejects.toThrow(/permission/);
+    await expect(guard(() => removeCredit(version))).rejects.toThrow(/permission/);
   });
 });
