@@ -5,12 +5,14 @@ import { YearlyStatsDialog } from '../components/YearlyStatsDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, ChartNoAxesColumnIncreasing, CircleHelp, Plane, WalletCards } from 'lucide-react';
+import { useAppearance } from '../components/AppShell';
 import { useAuth } from '../components/AuthProvider';
 import { loadDashboard } from '../lib/dashboard';
 import { categoryBalance } from '../lib/categoryBalances';
 import { greetingName } from '../lib/profile';
 import { currentMonth, money } from '../lib/format';
 export function Dashboard() {
+  const { appearance } = useAppearance();
   const { session } = useAuth();
   const query = useQuery({ queryKey: ['dashboard', session?.user.id, currentMonth()], queryFn: loadDashboard });
   const firstName = greetingName(session?.user.user_metadata ?? {}, session?.user.identities);
@@ -33,6 +35,9 @@ export function Dashboard() {
       <main className="dashboard overview-page"><div className="page-heading"><div><span className="eyebrow muted">YOUR OVERVIEW</span><h1>Hello, {firstName}<span className="wave">.</span></h1></div><span className="month-chip">{new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' }).format(new Date())}</span></div>
       {query.isPending ? <div className="empty-panel" role="status">Loading your overview…</div> : query.isError && !query.data ? <div className="empty-panel"><h2>We couldn’t load your overview.</h2><p role="alert">{query.error.message}</p><button className="primary-button" onClick={() => query.refetch()}>Try again</button></div> : <>
         <section className="balance-card featured-balances" aria-label="Available balances">
+          {appearance === 'cobalt' && <svg className="balance-lines" viewBox="0 0 360 320" preserveAspectRatio="none" aria-hidden="true">
+            {Array.from({ length: 28 }, (_, i) => <path key={i} d={`M ${80+i*7} 340 C ${395+i*3} 210 ${30+i*11} 102 ${345+i*4} -20`}/>)}
+          </svg>}
           <div className="featured-section">
             <div className="featured-heading"><span className="featured-icon"><CategoryIcon name={featuredCategory?.icon} size={23}/></span><div className="featured-heading-copy"><label htmlFor="featured-category" className="card-label">CATEGORY BUDGET</label><select id="featured-category" className="featured-category-select" value={featuredCategory?.id ?? ''} onChange={event => selectCategory(event.target.value)} disabled={!query.data.categories.length}>{!featuredCategory && <option value="" disabled>Choose a category</option>}{query.data.categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div><button type="button" className="yearly-stats-button" aria-label="View yearly category stats" title="Yearly category stats" aria-haspopup="dialog" onClick={() => setStatsOpen(true)}><ChartNoAxesColumnIncreasing size={21}/></button></div>
             <span className={`balance-amount${featuredCategory && !featuredCategory.isTarget && featuredCategory.remaining < 0 ? ' featured-negative' : ''}`}>{featuredBalance ? money(featuredBalance.amount) : '—'}</span>

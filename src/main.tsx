@@ -17,6 +17,7 @@ import { History } from './pages/History';
 import { AppUpdates } from './components/AppUpdates';
 import { useScreenTransitions } from './hooks/useScreenTransitions';
 import './styles.css';
+import './appearance.css';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000, gcTime: 300_000 } } });
 function App() {
   const { session, loading } = useAuth();

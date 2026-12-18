@@ -1,0 +1,104 @@
+.appearance { max-width:760px; margin:30px 0 0; border:0; padding:0 }
+.appearance legend { font-size:18px; font-weight:600 }
+.appearance p { font-size:13px; color:#637459; margin:5px 0 15px }
+.appearance-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px }
+.appearance-options label {
+  --card:#163d32; --accent:#a7cd77;
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px 4px; cursor:pointer;
+  background:white; padding:12px; font-size:13px; font-weight:600; border:1px solid #dfe6d5; border-radius:15px;
+}
+.appearance-options [data-style=cobalt] { --card:#101b36; --accent:#5285ff }
+.appearance-options label:has(:checked) { border-color:var(--card); box-shadow:inset 0 0 0 1px var(--card) }
+.appearance-options input { width:17px; height:17px; accent-color:var(--card) }
+.appearance-preview { grid-column:1/-1; background:var(--card); padding:0 12px; border-radius:9px }
+.appearance-preview i { display:flex; align-items:center; gap:8px; height:38px }
+.appearance-preview i+i { border-top:1px solid #ffffff35 }
+.appearance-preview i::before { content:""; background:var(--accent); width:15px; height:15px; border-radius:5px }
+.appearance-preview i::after { content:""; width:44%; border-radius:3px; height:5px; background:#fff }
+.appearance-preview i+i::after { width:32% }
+
+.cobalt {
+  --ink:#10182c; --blue:#174edf; --secondary:#5c6980; --line:#e4e9f2;
+  background:#f6f8fc; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.cobalt :is(.sidebar,.app-header,.mobile-nav,.white-panel,.month-chip) { border-color:var(--line) }
+.cobalt :is(.brand-dot,.wave,.setup-link,.sidebar .brand svg,.eyebrow.muted) { color:var(--blue) }
+.cobalt :is(.sidebar-bottom span,.sidebar-bottom p,.sidebar-nav a,.desktop-label,.sign-out,.manual-refresh,.refresh-message,.pull-indicator,.dashboard-footnote,.empty-state,.empty-state p,.mobile-nav a) { color:var(--secondary) }
+.cobalt .sidebar-nav a.active { background:#edf2ff; color:var(--blue) }
+.cobalt .mobile-nav a::before,.cobalt .primary-button { background:var(--blue) }
+.cobalt .mobile-nav a:is(.active,:active) { color:white }
+.cobalt :focus-visible { outline-color:#5989ff }
+.cobalt .overview-page { max-width:1070px; padding-top:38px }
+.cobalt .page-heading { align-items:center; margin-bottom:20px }
+.cobalt .page-heading>div { min-width:0; overflow-wrap:anywhere }
+.cobalt .page-heading h1 { font-weight:650; line-height:1.15; margin:6px 0 0; letter-spacing:-.045em }
+.cobalt .month-chip { color:#40506c; margin:0; border-radius:30px; font-weight:500 }
+.cobalt .featured-balances {
+  position:relative; isolation:isolate; border-radius:22px; background:linear-gradient(112deg,#0d162a 24%,#14264e 80%,#193677);
+  box-shadow:0 10px 24px #192e6314;
+}
+.cobalt .balance-lines { position:absolute; inset:0 0 0 auto; width:min(62%,460px); height:100%; pointer-events:none; z-index:-1; stroke:#719bff; stroke-width:.8; opacity:.29; fill:none }
+.cobalt .featured-section { margin:0 28px; padding:22px 0 }
+.cobalt .featured-section+.featured-section { border-color:#ffffff30 }
+.cobalt .featured-heading { gap:11px }
+.cobalt .featured-icon { background:#305fee; color:white; width:40px; height:40px; border:0; border-radius:13px }
+.cobalt .featured-section:last-child .featured-icon { background:#ffffff19; color:#bcd3ff }
+.cobalt .featured-heading .card-label { display:block; font-size:10px; color:#bbcdf4; letter-spacing:.14em }
+.cobalt .featured-category-select,.cobalt .featured-subtitle { color:white; font-weight:550; margin:3px 0 0; padding-block:0; line-height:1.35; border:0 }
+.cobalt .featured-category-select { text-overflow:ellipsis; padding-right:4px; min-height:25px }
+.cobalt .featured-category-select option { background:#101b36 }
+.cobalt .featured-heading .yearly-stats-button,.cobalt .take-loan-button { color:white; background:#203e80; border-color:#ffffff40; min-height:44px; min-width:44px; border-radius:14px }
+.cobalt .yearly-stats-button:hover,.cobalt .take-loan-button:hover { background:#2657cd }
+.cobalt .featured-section .balance-amount { margin-top:12px; font-size:clamp(29px,8.5vw,40px); letter-spacing:-.04em; font-weight:600; overflow-wrap:anywhere }
+.cobalt .featured-section>p { color:#c2d0e9; margin-top:4px; font-size:12px }
+.cobalt .featured-section .featured-negative { color:#ffb5a9 }
+.cobalt .detail-grid { gap:18px; margin-top:20px; align-items:start; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) }
+.cobalt .white-panel { padding:22px; border-radius:19px; box-shadow:0 3px 9px #1a336405 }
+.cobalt .section-heading h2 { font-size:17px; letter-spacing:-.035em }
+.cobalt .section-heading .setup-link { flex-shrink:0 }
+.cobalt .budget-row { padding-top:17px }
+.cobalt .budget-row>div,.cobalt .expense-row { font-size:13px; align-items:center }
+.cobalt .category-caption,.cobalt .expense-row div { min-width:0; overflow-wrap:anywhere }
+.cobalt .category-caption svg { color:var(--blue) }
+.cobalt .budget-row span,.cobalt .expense-row>strong { font-weight:600; color:var(--ink); text-align:right; max-width:54%; overflow-wrap:anywhere }
+.cobalt .budget-row .positive-text { color:#087458 }
+.cobalt .budget-row .negative-text { color:#b43533 }
+.cobalt progress { height:4px; background:#ebeff8; margin:7px 0 5px }
+.cobalt progress::-webkit-progress-bar { background:#ebeff8 }
+.cobalt progress::-webkit-progress-value { background:var(--blue); border-radius:4px }
+.cobalt progress::-moz-progress-bar { background:var(--blue) }
+.cobalt .expense-row { padding:16px 0; border-color:var(--line) }
+.cobalt .expense-row:last-child { padding-bottom:0; border:0 }
+.cobalt .expense-row div { gap:4px }
+.cobalt .detail-grid small { display:block; color:var(--secondary); font-size:11px; line-height:1.45; overflow-wrap:anywhere }
+.cobalt :is(.setup-banner,.empty-panel,.loan-preview,.loan-confirm-action,.yearly-stats-values>div) { background:#eff4ff; border-color:#dbe5ff; color:var(--ink) }
+.cobalt :is(.empty-panel h2,.empty-state h3,.setup-banner strong,.transaction-dialog,.transaction-dialog strong,.transaction-dialog .text-input) { color:var(--ink) }
+.cobalt :is(.transaction-dialog,.transaction-dialog .text-input,.transaction-dialog .secondary-button) { border-color:var(--line); background:white }
+.cobalt .transaction-dialog :is(.dialog-note,.dialog-context,.field-label,dt,.loan-preview span,.loan-repayment-preview,.loan-confirm-action p,.yearly-spending-circle small) { color:var(--secondary) }
+.cobalt .transaction-dialog :is(.secondary-button,.dialog-heading button,summary,.yearly-spending-circle) { color:var(--blue) }
+.cobalt .transaction-dialog .spending-circle-track { stroke:#dbe5ff }
+.cobalt .transaction-dialog .yearly-spending-circle.over-budget,.cobalt .over-budget strong { color:#b43533 }
+@media(min-width:901px) {
+  .cobalt .featured-section { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:4px 18px; align-items:center }
+  .cobalt .featured-heading { grid-row:1/3 }
+  .cobalt .featured-section .balance-amount,.cobalt .featured-section>p { margin:0; text-align:right }
+  .cobalt .featured-section .carry-note { grid-column:2 }
+  .cobalt .take-loan-button { grid-column:2; justify-self:end }
+  .cobalt .balance-lines { right:15%; opacity:.16 }
+}
+@media(max-width:900px) {
+  .cobalt .detail-grid { grid-template-columns:minmax(0,1fr); gap:14px; margin-top:16px }
+  .cobalt .featured-section { margin:0 20px; padding:17px 0 }
+  .cobalt .white-panel { padding:18px 16px }
+  .cobalt .overview-page { padding:34px 16px calc(110px + env(safe-area-inset-bottom)) }
+  .cobalt .page-heading { margin-bottom:16px }
+  .cobalt .mobile-nav a { font-size:10px }
+  .cobalt .mobile-nav a span { min-height:0 }
+}
+@media(max-width:370px) {
+  .appearance-options label { padding:9px; font-size:12px }
+  .cobalt .page-heading { flex-wrap:wrap }
+  .cobalt .featured-section { margin-inline:15px }
+  .cobalt .mobile-nav a { font-size:9px }
+}

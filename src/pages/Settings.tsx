@@ -1,7 +1,9 @@
+import { useAppearance } from '../components/AppShell';
 import { Link } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal, Users, WalletCards } from 'lucide-react';
 
 export function Settings() {
+  const { appearance, choose } = useAppearance();
   return <main className="dashboard settings-page">
     <div className="page-heading"><div><h1>Settings<span className="wave">.</span></h1></div></div>
     <nav className="settings-list" aria-label="Settings">
@@ -21,5 +23,19 @@ export function Settings() {
         <ChevronRight className="settings-entry-chevron" size={20} aria-hidden="true"/>
       </Link>
     </nav>
+    <fieldset className="appearance">
+      <legend>Appearance</legend>
+      <p>Choose an Overview design for this device.</p>
+      <div className="appearance-options">
+        {(['classic', 'cobalt'] as const).map(value => (
+          <label key={value} data-style={value}>
+            <span className="appearance-preview" aria-hidden="true"><i/><i/></span>
+            <span>{value === 'classic' ? 'Classic' : 'Ink & Cobalt'}</span>
+            <input type="radio" name="appearance" checked={appearance === value} onChange={() => choose(value)}/>
+          </label>
+        ))}
+      </div>
+      <Link to="/" className="setup-link">View overview →</Link>
+    </fieldset>
   </main>;
 }
