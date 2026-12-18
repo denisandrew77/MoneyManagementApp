@@ -13,21 +13,48 @@ function fail(error: { code?: string; message: string }): never {
   if (['PGRST202','PGRST205','42P01'].includes(error.code ?? '')) throw new Error('History setup is missing. Run supabase/migrations/005_transaction_history_and_refunds.sql in Supabase SQL Editor.');
   throw new Error(error.message);
 }
-export async function loadHistory(filters: HistoryFilters, page: number) {
-  let query = supabase!.from('transaction_history').select('*', { count: 'exact' });
+function filteredHistoryQuery(filters: HistoryFilters, columns: string, count?: 'exact') {
+  let query = supabase!.from('transaction_history').select(columns, { count });
   if (filters.month) {
     const start = `${filters.month}-01`;
     const [year, month] = filters.month.split('-').map(Number);
     const end = `${month === 12 ? year + 1 : year}-${String(month === 12 ? 1 : month + 1).padStart(2,'0')}-01`;
     query = query.gte('date', start).lt('date', end);
   }
-  if (filters.kind) query = query.eq('kind',filters.kind);
+  if (filters.kind === 'flying_blue_transfer') query = query.in('kind', ['top_up', 'credit_deduction']);
+  else if (filters.kind) query = query.eq('kind',filters.kind);
   if (filters.account === 'category_budget') query = query.eq('account', 'category_budget');
   else if (filters.account) query = query.or(`account.eq.${filters.account},kind.eq.top_up`);
   if (filters.category) query = query.eq('category_id',filters.category);
+  return query;
+}
+export async function loadHistory(filters: HistoryFilters, page: number) {
+  const query = filteredHistoryQuery(filters, '*', 'exact');
   const { data, count, error } = await query.order('date',{ascending:false}).order('created_at',{ascending:false}).order('id',{ascending:false}).order('kind').range(page*HISTORY_PAGE_SIZE,(page+1)*HISTORY_PAGE_SIZE-1);
   if (error) fail(error);
-  return { count: count ?? 0, rows: (data ?? []).map(row => ({ ...row, amount:Number(row.amount), expense_amount:row.expense_amount === null ? null : Number(row.expense_amount), refunded_amount:Number(row.refunded_amount), remaining_refundable:Number(row.remaining_refundable), refund_count:Number(row.refund_count) })) as Transaction[] };
+  return { count: count ?? 0, rows: ((data ?? []) as unknown as Transaction[]).map(row => ({ ...row, amount:Number(row.amount), expense_amount:row.expense_amount === null ? null : Number(row.expense_amount), refunded_amount:Number(row.refunded_amount), remaining_refundable:Number(row.remaining_refundable), refund_count:Number(row.refund_count) })) as Transaction[] };
+}
+export interface HistoryTotals { added: number; deducted: number; total: number; count: number }
+type HistoryAmount = { kind: TransactionKind; amount: number | string };
+export function sumHistoryAmounts(rows: HistoryAmount[], includeTopUps = false): HistoryTotals {
+  let added = 0, deducted = 0;
+  const included = includeTopUps ? rows : rows.filter(row => row.kind !== 'top_up');
+  for (const row of included) {
+    const cents = Math.round(Number(row.amount) * 100);
+    if (row.kind === 'expense' || row.kind === 'credit_deduction') deducted += cents;
+    else added += cents;
+  }
+  return { added: added / 100, deducted: deducted / 100, total: (added - deducted) / 100, count: included.length };
+}
+export async function loadHistoryTotals(filters: HistoryFilters): Promise<HistoryTotals> {
+  let added = 0, deducted = 0, count = 0;
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await filteredHistoryQuery(filters, 'kind,amount').order('id').order('kind').range(offset, offset + 499);
+    if (error) fail(error);
+    const batch = sumHistoryAmounts(data as unknown as HistoryAmount[], filters.kind === 'top_up' || filters.kind === 'flying_blue_transfer');
+    added += Math.round(batch.added * 100); deducted += Math.round(batch.deducted * 100); count += batch.count;
+    if (data.length < 500) return { added: added / 100, deducted: deducted / 100, total: (added - deducted) / 100, count };
+  }
 }
 export async function loadHistoryCategories() {
   const { data, error } = await supabase!.from('categories').select('id,name,icon,is_archived').order('sort_order').order('name');

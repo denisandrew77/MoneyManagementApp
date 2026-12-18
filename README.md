@@ -250,3 +250,8 @@ Saving increases only the selected category’s budget. Extra money carries forw
 ## Edit or delete money added to a category
 
 Run `supabase/migrations/013_edit_delete_category_credits.sql` after migrations 001–012. In **History**, filter Type to **Money added**, open an entry, and choose **Edit** or **Delete**. Edit its amount, date (today or earlier), or category; the destination category must have a budget in the chosen month. Deletion requires confirmation. Both actions recalculate affected monthly balances, carryover and yearly statistics, and can leave a category negative. Salary, spending, Flying Blue credit and loan schedules stay unchanged. Ownership and record-version checks prevent changing another account’s additions or overwriting newer edits.
+
+
+## Filtered history totals
+
+History shows a total for every matching transaction across all pages. It starts with the current Bucharest month and recalculates for month, type, account, and category filters. The compact single-line banner shows a net Total: refunds and category money are positive; expenses and credit deductions are negative. Flying Blue top-ups are excluded unless Type is explicitly set to Flying Blue top-ups or Flying Blue transfers. Selecting an account alone never enables top-ups in the total. The transaction list continues to show matching top-ups. **Type → Flying Blue transfers** groups top-ups and credit deductions; the individual type filters remain available. Existing edit, delete, refund and add-money actions refresh the totals. No migration is required.

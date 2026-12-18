@@ -7,7 +7,7 @@ import { useAppUpdates } from '../components/AppUpdates';
 import { useAuth } from '../components/AuthProvider';
 import { currentMonth, money, todayInBucharest } from '../lib/format';
 import { decimalUnits } from '../lib/budget';
-import { accountLabel, createRefund, deleteTransaction, editTransaction, HISTORY_PAGE_SIZE, kindLabel, loadHistory, loadHistoryCategories, type HistoryFilters, type Transaction } from '../lib/history';
+import { accountLabel, createRefund, deleteTransaction, editTransaction, HISTORY_PAGE_SIZE, kindLabel, loadHistory, loadHistoryCategories, loadHistoryTotals, type HistoryFilters, type Transaction } from '../lib/history';
 
 type Action = 'edit' | 'delete' | 'refund';
 const entryTitle = (row: Transaction) => row.description?.trim() || (row.kind === 'top_up' ? 'Flying Blue top-up' : kindLabel(row.kind));
@@ -19,6 +19,7 @@ export function History() {
   const [selected, setSelected] = useState<{ row:Transaction; action:Action | 'details' } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const history = useQuery({queryKey:['history',session?.user.id,filters,page],queryFn:() => loadHistory(filters,page)});
+  const totals = useQuery({queryKey:['history',session?.user.id,'totals',filters],queryFn:() => loadHistoryTotals(filters)});
   const categories = useQuery({queryKey:['history-categories',session?.user.id],queryFn:loadHistoryCategories});
   useEffect(() => {
     if (history.data && page > 0 && history.data.count <= page*HISTORY_PAGE_SIZE) setPage(Math.max(0,Math.ceil(history.data.count/HISTORY_PAGE_SIZE)-1));
@@ -33,9 +34,12 @@ export function History() {
   return <main className="dashboard history-page"><div className="page-heading"><div><h1>Transactions<span className="wave">.</span></h1></div><Link className="setup-link" to="/history/loans">Category loans →</Link></div>
     <section className="white-panel history-filters" aria-label="Filter transactions">
       <div><label htmlFor="history-month" className="field-label">Month</label><input id="history-month" className="text-input" type="month" value={filters.month} onChange={e=>filter({month:e.target.value})}/><button className="text-button" type="button" onClick={()=>filter({month:filters.month ? '' : currentMonth().slice(0,7)})}>{filters.month ? 'Show all months' : 'Show this month'}</button></div>
-      <div><label htmlFor="history-kind" className="field-label">Type</label><select id="history-kind" className="text-input" value={filters.kind} onChange={e=>filter({kind:e.target.value})}><option value="">All transactions</option><option value="expense">Expenses</option><option value="top_up">Top-ups</option><option value="refund">Refunds</option><option value="credit_deduction">Credit deductions</option><option value="category_credit">Money added</option></select></div>
-      <div><label htmlFor="history-account" className="field-label">Account</label><select id="history-account" className="text-input" value={filters.account} onChange={e=>filter({account:e.target.value})}><option value="">Both accounts</option><option value="flying_blue">Flying Blue</option><option value="personal">Personal</option><option value="category_budget">Category budgets</option></select></div>
+      <div><label htmlFor="history-kind" className="field-label">Type</label><select id="history-kind" className="text-input" value={filters.kind} onChange={e=>filter({kind:e.target.value})}><option value="">All transactions</option><option value="expense">Expenses</option><option value="flying_blue_transfer">Flying Blue transfers</option><option value="top_up">Flying Blue top-ups</option><option value="refund">Refunds</option><option value="credit_deduction">Credit deductions</option><option value="category_credit">Money added</option></select></div>
+      <div><label htmlFor="history-account" className="field-label">Account</label><select id="history-account" className="text-input" value={filters.account} onChange={e=>filter({account:e.target.value})}><option value="">All accounts</option><option value="flying_blue">Flying Blue</option><option value="personal">Personal</option><option value="category_budget">Category budgets</option></select></div>
       <div><label htmlFor="history-category" className="field-label">Category</label><select id="history-category" className="text-input" value={filters.category} onChange={e=>filter({category:e.target.value})}><option value="">All categories</option>{categories.data?.map(c=><option key={c.id} value={c.id}>{c.name}{c.is_archived ? ' (archived)' : ''}</option>)}</select></div>
+    </section>
+    <section className="history-total-panel" aria-label="Filtered transaction totals" aria-live="polite" aria-busy={totals.isFetching}>
+      {totals.isPending ? <span role="status">Calculating total…</span> : totals.isError ? <div role="alert">Could not calculate the total. <button type="button" className="text-button" onClick={() => totals.refetch()}>Retry</button></div> : <><span className="history-total-label">Total spent</span><strong className="history-total-amount">{money(Math.abs(totals.data.total))}</strong></>}
     </section>
     {categories.isError && <div role="alert" className="notice error">Categories could not load. <button type="button" className="text-button" onClick={()=>categories.refetch()}>Retry</button></div>}
     {message && <div role="status" className="save-success"><Check size={17}/>{message}</div>}
