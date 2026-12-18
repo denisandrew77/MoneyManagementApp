@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useAppUpdates } from './AppUpdates';
 import { closePersonalDebt, saveDebtPerson, savePersonalDebt, type DebtPerson, type PersonalDebt } from '../lib/debts';
 import { decimalUnits } from '../lib/budget';
@@ -59,5 +59,31 @@ export function DebtDialog({ action, people, initialPersonId, onClose, onComplet
       {error && <div role="alert" className="notice error">{error}</div>}
       <div className="dialog-actions"><button type="button" className="secondary-button" onClick={close}>Cancel</button><button type="submit" className="primary-button" disabled={!valid || busy}>{busy ? 'Saving…' : action.kind === 'person' ? 'Add person' : action.kind === 'debt' ? 'Save debt' : 'Close debt'}</button></div>
     </fieldset></form>
+  </dialog>;
+}
+
+export function DebtDetails({ debt, personName, onClose, onSettle }: {
+  debt: PersonalDebt; personName: string; onClose: () => void; onSettle: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { setUpdateBlocked } = useAppUpdates();
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal(); setUpdateBlocked(true);
+    return () => { element?.close(); setUpdateBlocked(false); };
+  }, [setUpdateBlocked]);
+  const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' });
+  return <dialog ref={dialog} className="transaction-dialog" data-no-pull-refresh aria-labelledby="debt-details-title" onCancel={event => { event.preventDefault(); onClose(); }}>
+    <div className="dialog-heading"><h2 id="debt-details-title">Debt details</h2><button type="button" aria-label="Close" onClick={onClose}><X size={20}/></button></div>
+    <p className="dialog-context">{personName} · {debt.closed_at ? 'Closed' : 'Open'}</p>
+    <dl className="history-record-details">
+      <div><dt>Person</dt><dd>{personName}</dd></div>
+      <div><dt>Amount</dt><dd>{money(debt.amount)}</dd></div>
+      <div><dt>Date</dt><dd>{dateFormat.format(new Date(`${debt.date}T12:00:00Z`))}</dd></div>
+      <div><dt>Status</dt><dd>{debt.closed_at ? 'Closed' : 'Open'}</dd></div>
+      {debt.description && <div><dt>Note</dt><dd className="debt-details-note">{debt.description}</dd></div>}
+      {debt.closed_at && <div><dt>Closed on</dt><dd>{dateFormat.format(new Date(debt.closed_at))}</dd></div>}
+    </dl>
+    {!debt.closed_at && <div className="history-record-actions"><button type="button" className="secondary-button" onClick={onSettle}><Check size={15}/>Close debt</button></div>}
   </dialog>;
 }
